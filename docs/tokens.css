@@ -31,19 +31,20 @@
   --secondary: #f0f0f5;
   --secondary-foreground: #1a1a24;
   --muted: #f0f0f5;
-  --muted-foreground: #6b6b7b;
+  --muted-foreground: #686879;
   --border: #e6e6ee;
   --input: #e6e6ee;
 
   /* Status */
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --success: #15803d;
+  --success: #157a39;
   --success-bg: #e7f6ec;
   --warning: #b45309;
   --warning-bg: #fef3c7;
   --error-text: #b91c1c;
   --error-bg: #fee2e2;
+  --overlay: #00000066; /* scrim behind modal and flyout layers */
 
   /* Sidebar (shadcn sidebar) */
   --sidebar: #f7f7fb;
@@ -106,6 +107,7 @@
   --warning-bg: #2b2210;
   --error-text: #f87171;
   --error-bg: #3a1616;
+  --overlay: #00000099; /* deeper scrim in dark */
 
   --sidebar: #14141c;
   --sidebar-foreground: #ececf3;

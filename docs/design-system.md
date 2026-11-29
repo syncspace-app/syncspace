@@ -38,7 +38,7 @@ Values live in `tokens.css`. Always reference the token, never the hex.
 | `card`                     | `#FFFFFF`              | `#1B1B26`              | Editor surface, cards, rows     |
 | `popover`                  | `#FFFFFF`              | `#20202D`              | Menus, dialogs, floating layers |
 | `foreground`               | `#1A1A24`              | `#ECECF3`              | Primary text                    |
-| `muted-foreground`         | `#6B6B7B`              | `#9A9AAE`              | Secondary text, metadata        |
+| `muted-foreground`         | `#686879`              | `#9A9AAE`              | Secondary text, metadata        |
 | `muted` / `secondary`      | `#F0F0F5`              | `#222230`              | Quiet fills, skeletons          |
 | `border` / `input`         | `#E6E6EE`              | `#2A2A38`              | Hairlines and field borders     |
 | `primary`                  | `#6254E8`              | `#8A7FF5`              | Main actions, links, focus ring |
@@ -46,9 +46,10 @@ Values live in `tokens.css`. Always reference the token, never the hex.
 | `accent`                   | `#EEECFD`              | `#25224A`              | Selected and hover tint         |
 | `accent-foreground`        | `#3B30B5`              | `#C7C2FF`              | Text on accent                  |
 | `destructive`              | `#DC2626`              | `#F87171`              | Destructive buttons             |
-| `success` on `success-bg`  | `#15803D` on `#E7F6EC` | `#4ADE80` on `#12281B` | Saved                           |
+| `success` on `success-bg`  | `#157A39` on `#E7F6EC` | `#4ADE80` on `#12281B` | Saved                           |
 | `warning` on `warning-bg`  | `#B45309` on `#FEF3C7` | `#FBBF24` on `#2B2210` | Locally saved, notices          |
 | `error-text` on `error-bg` | `#B91C1C` on `#FEE2E2` | `#F87171` on `#3A1616` | Sync error text on a tint       |
+| `overlay`                  | `rgb(0 0 0 / 0.4)`     | `rgb(0 0 0 / 0.6)`     | Scrim behind modal layers       |
 
 **Collaborator colors:** 8 fixed colors (`--collab-1` to `--collab-8`) for avatars and remote cursors, the same in both themes, with dark text on top. The color is a hash of the user id, so one person always gets the same color. These are deliberately separate from brand and status colors.
 
