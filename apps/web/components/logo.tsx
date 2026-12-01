@@ -1,6 +1,11 @@
 import { cn } from "@/lib/utils";
 
-export function Logo({ className }: Readonly<{ className?: string }>) {
+type LogoProps = {
+  className?: string;
+  wordmarkClassName?: string;
+};
+
+export function Logo({ className, wordmarkClassName }: Readonly<LogoProps>) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary">
@@ -29,7 +34,12 @@ export function Logo({ className }: Readonly<{ className?: string }>) {
           />
         </svg>
       </span>
-      <span className="text-[21px] leading-none font-semibold tracking-tight">
+      <span
+        className={cn(
+          "text-[21px] leading-none font-semibold tracking-tight",
+          wordmarkClassName,
+        )}
+      >
         Sync<span className="text-primary">Space</span>
       </span>
     </span>

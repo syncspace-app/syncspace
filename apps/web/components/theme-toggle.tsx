@@ -15,11 +15,13 @@ const options = [
 type ThemeToggleProps = {
   className?: string;
   buttonClassName?: string;
+  labelClassName?: string;
 };
 
 export function ThemeToggle({
   className,
   buttonClassName,
+  labelClassName,
 }: Readonly<ThemeToggleProps>) {
   const { theme, setTheme } = useTheme();
   // True only after hydration, so the server and first client render match.
@@ -46,6 +48,7 @@ export function ThemeToggle({
             type="button"
             variant="ghost"
             size="sm"
+            aria-label={label}
             aria-pressed={active}
             onClick={() => setTheme(value)}
             className={cn(
@@ -56,7 +59,7 @@ export function ThemeToggle({
             )}
           >
             <Icon aria-hidden="true" />
-            {label}
+            <span className={labelClassName}>{label}</span>
           </Button>
         );
       })}
