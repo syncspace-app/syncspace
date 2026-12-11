@@ -5,11 +5,9 @@ const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   PORT: z.coerce.number().int().positive().max(65535).default(4000),
-  WEB_ORIGIN: z.url(),
+  WEB_ORIGIN: z.url().default('http://localhost:3000'),
   DATABASE_URL: z.url(),
-  DIRECT_URL: z.url(),
-  BETTER_AUTH_SECRET: z.string().min(32),
-  BETTER_AUTH_URL: z.url(),
+  DATABASE_URL_UNPOOLED: z.url(),
 });
 
 export type Env = z.infer<typeof envSchema>;
