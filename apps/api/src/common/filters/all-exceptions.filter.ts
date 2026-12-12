@@ -37,6 +37,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
       exception instanceof HttpException
         ? this.extractMessage(exception)
         : 'Internal server error';
+    const code =
+      exception instanceof HttpException
+        ? this.extractCode(exception)
+        : undefined;
 
     const details = {
       event: 'request.failed',
@@ -58,6 +62,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     response.status(statusCode).json({
+      ...(code === undefined ? {} : { code }),
       statusCode,
       message,
       requestId,
@@ -76,6 +81,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const message = (body as { message?: string | string[] }).message;
 
     return message ?? exception.message;
+  }
+
+  /** Preserves a machine-readable error code such as EMAIL_TAKEN. */
+  private extractCode(exception: HttpException): string | undefined {
+    const body = exception.getResponse();
+
+    if (typeof body !== 'object' || body === null) {
+      return undefined;
+    }
+
+    const code = (body as { code?: unknown }).code;
+
+    return typeof code === 'string' ? code : undefined;
   }
 
   private describe(

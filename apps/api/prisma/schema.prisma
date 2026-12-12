@@ -1,0 +1,177 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "esm"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum DocumentRole {
+  EDITOR
+  VIEWER
+}
+
+// Better Auth owns User, Session, Account and Verification. They are generated
+// by its CLI when auth is implemented; userId columns gain foreign keys then.
+
+model UserProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique
+  displayName String
+  avatarUrl   String?
+  bio         String?
+  preferences Json     @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Document {
+  id        String    @id @default(uuid()) @db.Uuid
+  title     String
+  ownerId   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  members     DocumentMember[]
+  invitations DocumentInvitation[]
+  updates     DocumentUpdate[]
+  snapshots   DocumentSnapshot[]
+
+  owner User @relation(fields: [ownerId], references: [id])
+
+  @@index([ownerId, updatedAt(sort: Desc)])
+}
+
+model DocumentMember {
+  id         String       @id @default(uuid()) @db.Uuid
+  documentId String       @db.Uuid
+  userId     String
+  role       DocumentRole
+  joinedAt   DateTime     @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+  @@index([userId])
+}
+
+model DocumentInvitation {
+  id         String       @id @default(uuid()) @db.Uuid
+  documentId String       @db.Uuid
+  tokenHash  String       @unique
+  role       DocumentRole
+  createdBy  String
+  email      String?
+  maxUses    Int?
+  useCount   Int          @default(0)
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  emailedAt  DateTime?
+  createdAt  DateTime     @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  creator  User     @relation(fields: [createdBy], references: [id])
+
+  @@index([documentId])
+}
+
+model DocumentUpdate {
+  id         String   @id @default(uuid()) @db.Uuid
+  seq        BigInt   @default(autoincrement())
+  documentId String   @db.Uuid
+  updateData Bytes
+  byteLength Int
+  createdAt  DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, seq])
+}
+
+model DocumentSnapshot {
+  id           String   @id @default(uuid()) @db.Uuid
+  documentId   String   @db.Uuid
+  upToSeq      BigInt
+  snapshotData Bytes
+  createdAt    DateTime @default(now())
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, upToSeq(sort: Desc)])
+}
+
+model User {
+  id                 String               @id
+  name               String
+  email              String
+  emailVerified      Boolean              @default(false)
+  image              String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  sessions           Session[]
+  accounts           Account[]
+  profile            UserProfile?         @relation
+  ownedDocuments     Document[]
+  memberships        DocumentMember[]
+  createdInvitations DocumentInvitation[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
