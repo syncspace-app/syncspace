@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { RateLimitModule } from '../../common/rate-limit/rate-limit.module.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { SessionGuard } from './session.guard.js';
 
 @Module({
   imports: [RateLimitModule],
   controllers: [AuthController],
-  providers: [AuthService],
+  providers: [AuthService, SessionGuard],
+  exports: [SessionGuard],
 })
 export class AuthModule {}
