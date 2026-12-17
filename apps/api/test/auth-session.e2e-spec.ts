@@ -36,7 +36,11 @@ function createPrismaStub() {
 
   const prisma = {
     user: {
-      findUnique: async ({ where: { email } }: { where: { email: string } }) => {
+      findUnique: async ({
+        where: { email },
+      }: {
+        where: { email: string };
+      }) => {
         const user = users.find((candidate) => candidate.email === email);
 
         if (user === undefined) {
@@ -48,9 +52,7 @@ function createPrismaStub() {
           name: user.name,
           email: user.email,
           accounts:
-            user.passwordHash === null
-              ? []
-              : [{ password: user.passwordHash }],
+            user.passwordHash === null ? [] : [{ password: user.passwordHash }],
         };
       },
     },
@@ -155,8 +157,8 @@ describe('Session persistence and validation (e2e)', () => {
       .send({ email: EMAIL, password: PASSWORD })
       .expect(200);
 
-    const cookie = readSetCookies(response.headers['set-cookie']).find((value) =>
-      value.startsWith(`${SESSION_COOKIE_NAME}=`),
+    const cookie = readSetCookies(response.headers['set-cookie']).find(
+      (value) => value.startsWith(`${SESSION_COOKIE_NAME}=`),
     );
     const token = new RegExp(`^${SESSION_COOKIE_NAME}=([^;]+)`).exec(
       cookie ?? '',
@@ -188,8 +190,8 @@ describe('Session persistence and validation (e2e)', () => {
       .send({ email: EMAIL, password: PASSWORD })
       .expect(200);
 
-    const cookie = readSetCookies(response.headers['set-cookie']).find((value) =>
-      value.startsWith(`${SESSION_COOKIE_NAME}=`),
+    const cookie = readSetCookies(response.headers['set-cookie']).find(
+      (value) => value.startsWith(`${SESSION_COOKIE_NAME}=`),
     );
     const maxAge = /Max-Age=(\d+)/i.exec(cookie ?? '')?.[1];
 
@@ -274,8 +276,8 @@ describe('Session persistence and validation (e2e)', () => {
     expect(response.body).toEqual({ success: true });
     expect(stub.sessions).toHaveLength(0);
 
-    const cookie = readSetCookies(response.headers['set-cookie']).find((value) =>
-      value.startsWith(`${SESSION_COOKIE_NAME}=`),
+    const cookie = readSetCookies(response.headers['set-cookie']).find(
+      (value) => value.startsWith(`${SESSION_COOKIE_NAME}=`),
     );
     expect(cookie).toBeDefined();
     expect(cookie).toMatch(new RegExp(`^${SESSION_COOKIE_NAME}=;`));
@@ -297,8 +299,8 @@ describe('Session persistence and validation (e2e)', () => {
       .expect(200);
 
     expect(response.body).toEqual({ success: true });
-    const cookie = readSetCookies(response.headers['set-cookie']).find((value) =>
-      value.startsWith(`${SESSION_COOKIE_NAME}=`),
+    const cookie = readSetCookies(response.headers['set-cookie']).find(
+      (value) => value.startsWith(`${SESSION_COOKIE_NAME}=`),
     );
     expect(cookie).toMatch(/Max-Age=0/i);
   });
@@ -309,8 +311,8 @@ describe('Session persistence and validation (e2e)', () => {
       .expect(200);
 
     expect(response.body).toEqual({ success: true });
-    const cookie = readSetCookies(response.headers['set-cookie']).find((value) =>
-      value.startsWith(`${SESSION_COOKIE_NAME}=`),
+    const cookie = readSetCookies(response.headers['set-cookie']).find(
+      (value) => value.startsWith(`${SESSION_COOKIE_NAME}=`),
     );
     expect(cookie).toMatch(/Max-Age=0/i);
   });
