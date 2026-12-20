@@ -1,5 +1,10 @@
-import { Module } from '@nestjs/common';
+import {
+  BadRequestException,
+  Module,
+  StandardSchemaValidationPipe,
+} from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_PIPE } from '@nestjs/core';
 import { AppController } from './app.controller.js';
 import { LoggerModule } from './common/logger/logger.module.js';
 import { validateEnv } from './config/env.js';
@@ -23,5 +28,19 @@ import { AuthModule } from './modules/auth/auth.module.js';
     AuthModule,
   ],
   controllers: [AppController],
+  providers: [
+    {
+      // Validates route parameters annotated with `schema` (for example
+      // `@Body({ schema })`) and keeps the INVALID_INPUT error body shape.
+      provide: APP_PIPE,
+      useValue: new StandardSchemaValidationPipe({
+        exceptionFactory: (issues) =>
+          new BadRequestException({
+            code: 'INVALID_INPUT',
+            message: issues[0]?.message ?? 'Invalid input.',
+          }),
+      }),
+    },
+  ],
 })
 export class AppModule {}
