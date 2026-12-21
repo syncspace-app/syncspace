@@ -5,6 +5,7 @@ import { AppModule } from './app.module.js';
 import { AppLogger } from './common/logger/app-logger.service.js';
 import { requestIdMiddleware } from './common/logger/request-id.js';
 import type { Env } from './config/env.js';
+import { setupSwagger } from './swagger.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -25,6 +26,7 @@ async function bootstrap() {
     origin: config.get('WEB_ORIGIN', { infer: true }),
     credentials: true,
   });
+  setupSwagger(app);
   app.enableShutdownHooks();
 
   await app.listen(config.get('PORT', { infer: true }), '0.0.0.0');

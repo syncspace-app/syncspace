@@ -49,6 +49,7 @@ list of problems. Generate the secret with `openssl rand -base64 32`.
 
 - Web: http://localhost:3000
 - API health: http://localhost:4000/health
+- Swagger UI: http://localhost:4000/docs
 
 ## Commands
 

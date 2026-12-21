@@ -184,6 +184,37 @@ describe('Session persistence and validation (e2e)', () => {
         );
   }
 
+  it('rejects an invalid sign-in body with 400 INVALID_INPUT', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/sign-in/email')
+      .send({ email: 'not-an-email', password: PASSWORD })
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'Enter a valid email address.',
+    });
+  });
+
+  it('rejects an invalid sign-up body with 400 INVALID_INPUT', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/api/auth/sign-up/email')
+      .send({ name: '', email: 'not-an-email', password: 'short' })
+      .expect(400);
+
+    expect(response.body).toMatchObject({
+      code: 'INVALID_INPUT',
+      message: 'Enter your name.',
+    });
+  });
+
+  it('normalises the sign-in email before looking up the user', async () => {
+    await request(app.getHttpServer())
+      .post('/api/auth/sign-in/email')
+      .send({ email: `  ${EMAIL.toUpperCase()}  `, password: PASSWORD })
+      .expect(200);
+  });
+
   it('sets a session cookie that persists for at least 7 days', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/auth/sign-in/email')
