@@ -1,18 +1,17 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-const webRoot = fileURLToPath(new URL(".", import.meta.url));
-
 export default defineConfig({
   resolve: {
     alias: {
-      "@": webRoot,
+      "@": fileURLToPath(new URL(".", import.meta.url)),
     },
   },
   test: {
     environment: "jsdom",
-    globals: true,
-    setupFiles: ["./test/setup.ts"],
+    setupFiles: ["./vitest.setup.ts"],
+    include: ["**/*.test.{ts,tsx}"],
+    exclude: ["node_modules", ".next"],
     clearMocks: true,
     restoreMocks: true,
   },

@@ -29,6 +29,14 @@ Target structure lives in brief §8. Folders are created only once a file needs 
 - Tooling: `apps/api` uses Vitest (unit + e2e via supertest) and oxlint; `apps/web` uses ESLint. Vitest does not emit decorator metadata — add SWC decorator-metadata config once API services use constructor injection.
 - Do not treat a WebSocket connection as proof of durable persistence (brief §6.4).
 
+## Backend API documentation
+
+- Swagger/OpenAPI docs are part of every backend change, not an afterthought. When a change adds, changes or removes a REST route, status code, body, query/path parameter, auth requirement or error code, update the `@nestjs/swagger` decorators and zod schemas in the same change, and update `apps/api/test/openapi.e2e-spec.ts` when the documented surface changes.
+- Setup lives in `apps/api/src/swagger.ts`; Swagger UI is served at `/docs`, the OpenAPI JSON at `/docs-json` and YAML at `/docs-yaml` (from dev, `http://localhost:4000/docs`).
+- Document every controller with `@ApiTags` and every handler with `@ApiOperation` and its success response decorator. Document each error status and response header the endpoint can return (for example `Retry-After` on 429 and `Set-Cookie` on sign-in/out). Authenticated endpoints use `@ApiCookieAuth('session')`.
+- Do not hand-write a second OpenAPI schema. Reuse the endpoint's zod schemas through Standard Schema: `@Body({ schema })` (validated by the global `StandardSchemaValidationPipe`) for request bodies, and `standardSchema` in response decorator options for response bodies. Define response schemas next to the module (for example `modules/auth/auth.responses.ts`), infer the handler return types from them, and reuse `errorResponseSchema` from `common/filters/error-response.schema.ts` for error responses.
+- Exclude an endpoint only with `@ApiExcludeEndpoint` plus a comment explaining why.
+
 ## Frontend (apps/web)
 
 ### Design source of truth

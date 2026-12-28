@@ -60,7 +60,7 @@ placeholder modules, controllers, or services.
 
 1. CORS is configured once in `main.ts`.
 2. The auth guard verifies the session (when auth exists).
-3. The controller receives validated input. When DTOs are added, use Nest's
+3. The controller receives validated input through Nest's global
    `StandardSchemaValidationPipe` with zod schemas rather than class-validator.
 4. The service checks document access through `PermissionsService`.
 5. `PrismaService` performs the query or transaction.
@@ -116,6 +116,26 @@ Do not replace these decisions with a generic NestJS template:
   The current `.gitkeep` folders are structure markers only; do not add
   placeholder modules, controllers, or services.
 
+## API documentation
+
+- Swagger is configured in `src/swagger.ts` and wired in `src/main.ts`. The UI
+  is served at `/docs`, the OpenAPI JSON at `/docs-json` and YAML at
+  `/docs-yaml`. These routes are public in every environment.
+- Every controller is documented with `@nestjs/swagger` decorators. Request
+  and response bodies reuse the endpoint zod schemas through Standard Schema
+  (`@Body({ schema })` and `standardSchema` on response decorators), so the
+  published contract is generated from the same schemas used at runtime.
+  Response schemas live next to the module (e.g. `modules/auth/auth.responses.ts`)
+  and the handler return types are inferred from them.
+- `StandardSchemaValidationPipe` is registered globally via `APP_PIPE` in
+  `AppModule`. Its exception factory keeps the existing `INVALID_INPUT` error
+  body shape.
+- Failed requests are documented with `errorResponseSchema` from
+  `src/common/filters/error-response.schema.ts`, which mirrors
+  `AllExceptionsFilter`.
+- Update the decorators and `test/openapi.e2e-spec.ts` in the same change as
+  any route, status code, schema or error-code change.
+
 ## Logging
 
 - `common/logger/AppLogger` extends Nest's `ConsoleLogger`: readable text in
@@ -125,7 +145,7 @@ Do not replace these decisions with a generic NestJS template:
 - `LoggingInterceptor` logs successful request completion with method, path,
   status code and duration.
 - `AllExceptionsFilter` logs failures with stack traces for 5xx errors and
-  returns `{ statusCode, message, requestId, path, timestamp }`.
+  returns `{ code?, statusCode, message, requestId, path, timestamp }`.
 - Constructor injection uses explicit `@Inject(AppLogger)` tokens because
   Vitest/esbuild does not emit decorator metadata. Keep that pattern until SWC
   decorator metadata is configured.
