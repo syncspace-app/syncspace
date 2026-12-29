@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { WorkspaceGuard } from "@/components/auth/workspace-guard";
 import { SkipLink } from "@/components/layout/skip-link";
+import { WorkspaceShell } from "@/components/workspace/workspace-shell";
 import { authKeys } from "@/features/auth/auth-keys";
 import { getServerSession } from "@/lib/api/server-session";
 import { makeQueryClient } from "@/lib/query-client";
@@ -25,10 +26,8 @@ export default async function ProtectedLayout({
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <WorkspaceGuard>
-        <div className="flex min-h-dvh flex-col">
-          <SkipLink />
-          {children}
-        </div>
+        <SkipLink />
+        <WorkspaceShell>{children}</WorkspaceShell>
       </WorkspaceGuard>
     </HydrationBoundary>
   );
