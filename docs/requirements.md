@@ -1,6 +1,6 @@
 # SyncSpace: Requirements & User Stories
 
-> **Status:** v2.0 · **Updated:** 2026-11-25 · **Audience:** both developers building the MVP.
+> **Status:** v2.1 · **Updated:** 2026-12-29 · **Audience:** both developers building the MVP.
 > **Source documents:** [project-brief.md](project-brief.md) · [architecture-hld.md](architecture-hld.md) · [architecture-lld.md](architecture-lld.md)
 > **Next:** [High-level architecture](architecture-hld.md) for system design · [Low-level design](architecture-lld.md) for modules, protocols and tests.
 
@@ -19,7 +19,7 @@
 ## Contents
 
 1. [Epic 1 — Authentication & Sessions](#epic-1--authentication--sessions)
-2. [Epic 2 — Dashboard & Document Management](#epic-2--dashboard--document-management)
+2. [Epic 2 — Workspace, Dashboard & Document Management](#epic-2--workspace-dashboard--document-management)
 3. [Epic 3 — Rich-Text Editor](#epic-3--rich-text-editor)
 4. [Epic 4 — Real-Time Collaboration](#epic-4--real-time-collaboration)
 5. [Epic 5 — Offline-First & Sync](#epic-5--offline-first--sync)
@@ -209,7 +209,44 @@
 
 ---
 
-### US-006 · View and update profile · P0 · Days 2–3
+## Epic 2 — Workspace, Dashboard & Document Management
+
+> **Days:** 3–4 · **All stories P0**
+
+---
+
+### US-045 · Dashboard shell and responsive navigation · P0 · Days 3–4
+
+**As a** signed-in user,
+**I want** a consistent workspace shell with navigation to my documents, documents shared with me and settings,
+**so that** I can move around the workspace on any screen size.
+
+#### Backend Acceptance Criteria
+
+| #            | Criteria                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------- |
+| AC-045-BE-01 | No backend criteria for this story; the shell and navigation are entirely a frontend concern |
+
+#### Frontend Acceptance Criteria
+
+| #            | Criteria                                                                                                                                                                                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-045-FE-01 | `/dashboard` renders inside the authenticated workspace shell: a `header` with the SyncSpace logo (links to `/dashboard`) and a labelled primary `nav` with "Documents" (`/dashboard`), "Shared with me" (`/dashboard?scope=shared`) and "Settings" (`/settings`), plus the signed-in user's initials avatar and display name in the sidebar footer |
+| AC-045-FE-02 | The active navigation item is highlighted using the accent tokens and marked with `aria-current="page"`                                                                                                                                                                                                                                             |
+| AC-045-FE-03 | The active document view and the search term are stored in the URL (`scope=shared` for Shared with me, `q=<term>` for search) so refresh, back/forward and direct links restore the same view (LLD §8.6)                                                                                                                                            |
+| AC-045-FE-04 | Navigation is responsive per design-system §6: at ≥ 1024 px a persistent 240 px sidebar; at 640–1023 px an icon-only rail whose links keep accessible names (`aria-label` and tooltip); at ≤ 639 px a fixed bottom navigation with icon plus text items "Docs", "Shared" and "Settings" and no sidebar                                              |
+| AC-045-FE-05 | The page has a single `h1` matching the active view ("Documents" by default, "Shared with me" when `scope=shared`); the skip link and focusable `<main id="main-content">` from the workspace layout are present                                                                                                                                    |
+| AC-045-FE-06 | The shell is keyboard-accessible with visible focus rings, every navigation target is at least 44 × 44 px below `lg`, `min-h-dvh` is used, and no horizontal page scroll occurs at 320 px                                                                                                                                                           |
+| AC-045-FE-07 | The sidebar footer shows the signed-in user's initials avatar and display name from their profile (US-006; falls back to the account name until a profile row exists); the footer has no menu until the user menu is designed. Settings page content is covered by US-006 (profile) and US-034 (theme)                                              |
+
+**Definition of Done**
+
+- [ ] FE unit test: navigation renders the correct links and marks the active view with `aria-current`
+- [ ] Playwright test at 320, 768 and 1280 px: navigation switches between Documents and Shared with me, no horizontal scroll, all navigation targets ≥ 44 px, and the URL reflects the active view
+
+---
+
+### US-006 · View and update profile · P0 · Days 3–4
 
 **As a** signed-in user,
 **I want to** view and update my display name,
@@ -217,34 +254,28 @@
 
 #### Backend Acceptance Criteria
 
-| #            | Criteria                                                                                                                                             |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-006-BE-01 | `GET /api/users/me` returns `{ id, email, displayName, avatarUrl, preferences }` for the authenticated user                                          |
-| AC-006-BE-02 | `PATCH /api/users/me` accepts `{ displayName }` and returns the updated profile                                                                      |
-| AC-006-BE-03 | `displayName` must be 1–60 characters; values outside this range return HTTP 422 with `{ code: "VALIDATION_ERROR", fields: { displayName: "..." } }` |
-| AC-006-BE-04 | Email is read-only; a `PATCH` body that includes `email` is silently ignored                                                                         |
-| AC-006-BE-05 | Both endpoints require a valid session; unauthenticated requests return 401                                                                          |
+| #            | Criteria                                                                                                                                                                                                                           |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-006-BE-01 | `GET /api/users/me` returns `{ id, email, displayName, avatarUrl, preferences }` for the authenticated user; `displayName` is `UserProfile.displayName`, falling back to the account name (`User.name`) when no profile row exists |
+| AC-006-BE-02 | `PATCH /api/users/me` accepts `{ displayName }` and returns the updated profile; it creates the `UserProfile` row if it does not exist yet                                                                                         |
+| AC-006-BE-03 | `displayName` must be 1–60 characters; values outside this range return HTTP 422 with `{ code: "VALIDATION_ERROR", fields: { displayName: "..." } }`                                                                               |
+| AC-006-BE-04 | Email is read-only; a `PATCH` body that includes `email` is silently ignored                                                                                                                                                       |
+| AC-006-BE-05 | Both endpoints require a valid session; unauthenticated requests return 401                                                                                                                                                        |
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| AC-006-FE-01 | The settings page at `/settings` shows the current display name and email (email read-only)                                                |
-| AC-006-FE-02 | Editing the display name field and saving calls `PATCH /api/users/me`                                                                      |
-| AC-006-FE-03 | An inline error is shown if the name is empty or exceeds 60 characters before the form is submitted                                        |
-| AC-006-FE-04 | A success toast "Profile updated" is shown after a successful save                                                                         |
-| AC-006-FE-05 | The updated display name is reflected in the presence strip of any open document without a page reload (TanStack Query cache invalidation) |
+| #            | Criteria                                                                                                                                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-006-FE-01 | The settings page at `/settings` renders inside the workspace shell (US-045, with Settings active) and shows the current display name and email (email read-only)                                                 |
+| AC-006-FE-02 | Editing the display name field and saving calls `PATCH /api/users/me`                                                                                                                                             |
+| AC-006-FE-03 | An inline error is shown if the name is empty or exceeds 60 characters before the form is submitted                                                                                                               |
+| AC-006-FE-04 | A success toast "Profile updated" is shown after a successful save                                                                                                                                                |
+| AC-006-FE-05 | After a successful save, the updated display name is reflected without a page reload in the sidebar footer (US-045) and in the presence strip of any open document (US-016) via TanStack Query cache invalidation |
 
 **Definition of Done**
 
-- [ ] BE integration test: PATCH → GET returns updated value; name > 60 chars → 422
-- [ ] Playwright test: change display name → visible in collaboration presence panel
-
----
-
-## Epic 2 — Dashboard & Document Management
-
-> **Days:** 3–4 · **All stories P0**
+- [ ] BE integration test: PATCH → GET returns updated value; name > 60 chars → 422; profile row is created when it was missing
+- [ ] Playwright test: change display name → sidebar footer updates without reload and the new name is visible in collaboration presence panel
 
 ---
 
@@ -266,13 +297,13 @@
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                                            |
-| ------------ | ------------------------------------------------------------------------------------------------------------------- |
-| AC-007-FE-01 | A "New document" button is prominently available on the dashboard                                                   |
-| AC-007-FE-02 | Clicking it calls `POST /api/documents` and immediately redirects to `/documents/<id>` on success                   |
-| AC-007-FE-03 | A loading state is shown on the button while the request is in-flight                                               |
-| AC-007-FE-04 | If the 50-document limit is reached, a toast error "You have reached the maximum number of documents (50)" is shown |
-| AC-007-FE-05 | The new document appears in the "My documents" list when the user navigates back to the dashboard                   |
+| #            | Criteria                                                                                                                                                                                                                                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-007-FE-01 | A "New document" control is always visible on the dashboard: a header button labelled "+ New document" at ≥ 1024 px and "+ New" at 640–1023 px, and a floating action button with accessible name "New document" at ≤ 639 px; the Documents empty state also shows a "+ New document" button |
+| AC-007-FE-02 | Clicking it calls `POST /api/documents` and immediately redirects to `/documents/<id>` on success                                                                                                                                                                                            |
+| AC-007-FE-03 | The button is disabled and shows a loading indicator while the request is in-flight, so a second click cannot create a duplicate document                                                                                                                                                    |
+| AC-007-FE-04 | If the 50-document limit is reached, a toast error "You've reached the document limit." is shown                                                                                                                                                                                             |
+| AC-007-FE-05 | The new document appears in the Documents view when the user navigates back to the dashboard                                                                                                                                                                                                 |
 
 **Definition of Done**
 
@@ -289,30 +320,35 @@
 
 #### Backend Acceptance Criteria
 
-| #            | Criteria                                                                                                                                 |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-008-BE-01 | `GET /api/documents?scope=owned` returns only documents where `Document.ownerId` equals the caller's id and `deletedAt` is null          |
-| AC-008-BE-02 | `GET /api/documents?scope=shared` returns only documents where the caller has a `DocumentMember` row (not owner) and `deletedAt` is null |
-| AC-008-BE-03 | Each item includes `{ id, title, updatedAt, ownerName, callerRole }`                                                                     |
-| AC-008-BE-04 | Results are sorted by `updatedAt` descending                                                                                             |
-| AC-008-BE-05 | Soft-deleted documents (`deletedAt` is not null) never appear                                                                            |
-| AC-008-BE-06 | Requires a valid session; unauthenticated returns 401                                                                                    |
+| #            | Criteria                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-008-BE-01 | `GET /api/documents?scope=owned` returns only documents where `Document.ownerId` equals the caller's id and `deletedAt` is null                                                                    |
+| AC-008-BE-02 | `GET /api/documents?scope=shared` returns only documents where the caller has a `DocumentMember` row (not owner) and `deletedAt` is null                                                           |
+| AC-008-BE-03 | Each item includes `{ id, title, updatedAt, ownerName, callerRole }`; `ownerName` is the owner's display name (same rule as US-006 AC-006-BE-01) and `callerRole` is `OWNER`, `EDITOR` or `VIEWER` |
+| AC-008-BE-04 | Results are sorted by `updatedAt` descending                                                                                                                                                       |
+| AC-008-BE-05 | Soft-deleted documents (`deletedAt` is not null) never appear                                                                                                                                      |
+| AC-008-BE-06 | Requires a valid session; unauthenticated returns 401                                                                                                                                              |
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                                           |
-| ------------ | ------------------------------------------------------------------------------------------------------------------ |
-| AC-008-FE-01 | The dashboard at `/dashboard` shows two tabs or sections: "My documents" and "Shared with me"                      |
-| AC-008-FE-02 | Each document card shows title, last-updated timestamp and the caller's role badge                                 |
-| AC-008-FE-03 | "Shared with me" cards also show the owner's display name                                                          |
-| AC-008-FE-04 | An empty-state illustration and message are shown when a section has no documents                                  |
-| AC-008-FE-05 | A skeleton loading state is shown while the list is fetching                                                       |
-| AC-008-FE-06 | TanStack Query is used for data fetching; the cache is invalidated after a document is created, renamed or deleted |
+| #            | Criteria                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-008-FE-01 | The dashboard at `/dashboard` (US-045) shows two document views: "Documents" (documents the caller owns, default) and "Shared with me" (`scope=shared`, documents shared with the caller); switching views does not require a full page reload                                                                                                                                                                                                             |
+| AC-008-FE-02 | Each document row shows a document icon, the title, the last-updated time as a compact relative label (e.g. "2 min ago", "Yesterday", "Mon", "Nov 12", formatted with `Intl`) and the caller's role badge ("Owner", "Editor" or "Viewer"); on mobile the time reads "Edited 2 min ago"                                                                                                                                                                     |
+| AC-008-FE-03 | Rows for documents the caller does not own also show the owner's display name                                                                                                                                                                                                                                                                                                                                                                              |
+| AC-008-FE-04 | The Documents view shows an empty state when the caller owns no documents: an illustration, the heading "No documents yet", the body "Create your first document to start writing and sharing." and a "+ New document" button; the Shared with me view shows its own empty state when nothing is shared with the caller: an illustration, the heading "Nothing shared with you yet" and the body "Documents other people share with you will appear here." |
+| AC-008-FE-05 | While a list is fetching, four skeleton rows matching the row layout are shown (no spinner-only screens)                                                                                                                                                                                                                                                                                                                                                   |
+| AC-008-FE-06 | TanStack Query is used for data fetching; the cache is invalidated after a document is created, renamed or deleted                                                                                                                                                                                                                                                                                                                                         |
+| AC-008-FE-07 | If the list request fails, an error state is shown with the heading "We couldn't load your documents", the body "Check your connection and try again." and a "Try again" button that refetches the list; the error is announced (`role="alert"`)                                                                                                                                                                                                           |
+| AC-008-FE-08 | Each row opens the document at `/documents/<id>` on click or Enter, is keyboard-reachable with a visible focus ring, and rows render in the server order (most recently updated first)                                                                                                                                                                                                                                                                     |
+| AC-008-FE-09 | Each row has an actions menu button with accessible name "Actions for {title}" that opens a RoleAwareMenu: the owner sees Open, Rename, Share and Delete; editors and viewers see Open only. The menu closes on Escape and outside click and returns focus to its trigger                                                                                                                                                                                  |
+| AC-008-FE-10 | A row shows a warning chip with an icon and the text "Not synced" when that document has unsynced local changes (the pending marker in `syncspace:{userId}:meta`, see US-017 and US-019); the chip is hidden otherwise, is never color-only, and does not replace the role badge                                                                                                                                                                           |
 
 **Definition of Done**
 
 - [ ] BE integration test: scope=owned excludes shared docs; scope=shared excludes owned docs; deleted docs excluded from both
 - [ ] Playwright test: create document → visible in owned list; accept invite → visible in shared list
+- [ ] Playwright test: empty, loading and error states render; the owner row menu shows Rename, Share and Delete while an editor's row menu shows Open only
 
 ---
 
@@ -333,18 +369,22 @@
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                       |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| AC-009-FE-01 | A search input is available on the dashboard                                                   |
-| AC-009-FE-02 | Input is debounced by 300 ms before the API is called                                          |
-| AC-009-FE-03 | A loading indicator is shown while the search request is in-flight                             |
-| AC-009-FE-04 | An empty-result message "No documents match your search" is shown when no results are returned |
-| AC-009-FE-05 | Clearing the search input returns the full list                                                |
+| #            | Criteria                                                                                                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-009-FE-01 | A search control is available in the dashboard header: an inline "Search documents" input at ≥ 1024 px; below 1024 px an icon-only button with accessible name "Search documents" reveals the same input                                                        |
+| AC-009-FE-02 | Input is debounced by 300 ms before the API is called                                                                                                                                                                                                           |
+| AC-009-FE-03 | A loading indicator is shown in the search results panel while the request is in-flight                                                                                                                                                                         |
+| AC-009-FE-04 | An empty-result message "No documents match your search" is shown when no results are returned                                                                                                                                                                  |
+| AC-009-FE-05 | Clearing the search input closes the search results and returns the active view to its full list                                                                                                                                                                |
+| AC-009-FE-06 | Matches are shown in a panel under the search control with a document icon, the title with the matching text highlighted, the caller's role badge and the hint "Searches titles of documents you can access."; selecting a result opens `/documents/<id>`       |
+| AC-009-FE-07 | Search covers all documents the caller can access (owned and shared), regardless of the active view; the search term is stored in the URL as `q` so refresh and direct links restore the results (US-045)                                                       |
+| AC-009-FE-08 | The search control follows the combobox/listbox pattern: Arrow keys move through results, Enter opens the highlighted result, Escape closes the panel and returns focus to the search control, and the empty-result message is announced (`aria-live="polite"`) |
 
 **Definition of Done**
 
 - [ ] BE integration test: search returns only matching docs; cross-user docs excluded
 - [ ] FE unit test: debounce fires after 300 ms, not on every keystroke
+- [ ] FE unit test: Enter opens the highlighted result and Escape closes the panel and returns focus to the search control
 
 ---
 
@@ -366,18 +406,22 @@
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                  |
-| ------------ | ----------------------------------------------------------------------------------------- |
-| AC-010-FE-01 | The document title is editable inline at the top of the editor                            |
-| AC-010-FE-02 | The PATCH is called 500 ms after the user stops typing in the title field                 |
-| AC-010-FE-03 | The dashboard list reflects the new title without a full page reload (cache invalidation) |
-| AC-010-FE-04 | The browser tab title updates to match the new document title                             |
-| AC-010-FE-05 | The title field is hidden or read-only for editors and viewers                            |
+| #            | Criteria                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-010-FE-01 | The document title is editable inline at the top of the editor                                                                                                                                                                                    |
+| AC-010-FE-02 | The PATCH is called 500 ms after the user stops typing in the title field                                                                                                                                                                         |
+| AC-010-FE-03 | The dashboard list reflects the new title without a full page reload (cache invalidation)                                                                                                                                                         |
+| AC-010-FE-04 | The browser tab title updates to match the new document title                                                                                                                                                                                     |
+| AC-010-FE-05 | The title field is hidden or read-only for editors and viewers, and the dashboard row menu shows no Rename option to them (US-008 AC-008-FE-09)                                                                                                   |
+| AC-010-FE-06 | On the dashboard, the owner's row menu Rename opens a "Rename document" dialog with a Title input prefilled with the current title and Cancel and Save buttons; Save calls `PATCH /api/documents/:id`                                             |
+| AC-010-FE-07 | The dialog validates the title inline to 1–255 characters before submitting (matching AC-010-BE-03); Save is disabled and shows a loading indicator while the request is in-flight, and a failed request keeps the dialog open and shows an error |
+| AC-010-FE-08 | On success the dialog closes, the row and list show the new title immediately (cache invalidation per AC-010-FE-03), and focus returns to the row menu trigger; Cancel and Escape close the dialog without saving and return focus to the trigger |
 
 **Definition of Done**
 
 - [ ] BE integration test: owner renames → 200; editor renames → 403; title > 255 chars → 422
 - [ ] Playwright test: rename in editor → new title visible in dashboard list and browser tab
+- [ ] Playwright test: owner renames from the dashboard dialog → row updates; an editor's row menu has no Rename option
 
 ---
 
@@ -399,13 +443,14 @@
 
 #### Frontend Acceptance Criteria
 
-| #            | Criteria                                                                                                                                                             |
-| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AC-011-FE-01 | A delete option is available in the document's context menu on the dashboard and in the editor header                                                                |
-| AC-011-FE-02 | Clicking delete shows a confirmation dialog: "Delete this document? This action cannot be undone."                                                                   |
-| AC-011-FE-03 | The dialog has two buttons: **Cancel** (default focus) and **Delete** (destructive styling)                                                                          |
-| AC-011-FE-04 | On confirmation the DELETE request is called; on success the document is removed from the list and the user is redirected to `/dashboard` if currently in the editor |
-| AC-011-FE-05 | Clients connected to the deleted document's room receive a close event (4404) and are shown a "Document deleted" notice, then redirected to `/dashboard`             |
+| #            | Criteria                                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AC-011-FE-01 | A Delete option is available to the owner in the document's row menu on the dashboard (US-008 AC-008-FE-09) and in the editor header; editors and viewers never see it                                |
+| AC-011-FE-02 | Clicking Delete opens a confirmation dialog titled "Delete document?" with the body "{document title} will be removed for everyone with access. Only owners can delete."                              |
+| AC-011-FE-03 | The dialog has two buttons: **Cancel** (default focus) and **Delete** (destructive styling)                                                                                                           |
+| AC-011-FE-04 | On confirmation the DELETE request is called; on success the document is removed from the list immediately (cache invalidation) and the user is redirected to `/dashboard` if currently in the editor |
+| AC-011-FE-05 | Clients connected to the deleted document's room receive a close event (4404) and are shown a "Document deleted" notice, then redirected to `/dashboard`                                              |
+| AC-011-FE-06 | While the DELETE request is in-flight the Delete button is disabled and shows a loading indicator; if the request fails the dialog stays open and shows an error message                              |
 
 **Definition of Done**
 
@@ -1553,9 +1598,9 @@
 
 | Day   | Stories                                                        |
 | ----- | -------------------------------------------------------------- |
-| 1–2   | US-001, US-002, US-003, US-004, US-006, US-038, US-043         |
+| 1–2   | US-001, US-002, US-003, US-004, US-038, US-043                 |
 | 2–3   | US-034, US-037, US-040, US-041                                 |
-| 3–4   | US-007, US-008, US-009, US-010, US-011                         |
+| 3–4   | US-045, US-006, US-007, US-008, US-009, US-010, US-011         |
 | 4–5   | US-012, US-013                                                 |
 | 5–6   | US-014, US-015, US-023                                         |
 | 6–7   | US-016, US-021, US-022, US-035                                 |
