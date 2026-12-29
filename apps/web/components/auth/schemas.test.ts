@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import { registerSchema, signInSchema } from "./schemas";
 
 describe("signInSchema", () => {
-  it("accepts valid credentials and trims the email", () => {
+  it("accepts valid credentials, trims and lowercases the email", () => {
     expect(
       signInSchema.parse({
-        email: " you@example.com ",
+        email: " You@Example.com ",
         password: "password123",
       }),
     ).toEqual({ email: "you@example.com", password: "password123" });
+  });
+
+  it("accepts a short existing password so the server decides", () => {
+    expect(
+      signInSchema.parse({ email: "you@example.com", password: "short" }),
+    ).toEqual({ email: "you@example.com", password: "short" });
   });
 
   it.each([
@@ -26,9 +32,9 @@ describe("signInSchema", () => {
     },
     {
       email: "you@example.com",
-      password: "short",
+      password: "",
       field: "password",
-      message: "Use at least 8 characters.",
+      message: "Enter your password.",
     },
   ])(
     "rejects $email / $password with a $field error",
@@ -48,11 +54,11 @@ describe("signInSchema", () => {
 });
 
 describe("registerSchema", () => {
-  it("accepts a valid registration", () => {
+  it("accepts and normalises a valid registration", () => {
     expect(
       registerSchema.parse({
-        name: "Ada Lovelace",
-        email: "ada@example.com",
+        name: " Ada Lovelace ",
+        email: "ADA@Example.com",
         password: "password123",
       }),
     ).toEqual({
@@ -69,6 +75,11 @@ describe("registerSchema", () => {
       message: "Enter your name.",
     },
     {
+      name: "a".repeat(101),
+      field: "name",
+      message: "Name must be at most 100 characters.",
+    },
+    {
       name: "Ada Lovelace",
       email: "",
       field: "email",
@@ -78,13 +89,19 @@ describe("registerSchema", () => {
       name: "Ada Lovelace",
       password: "short",
       field: "password",
-      message: "Use at least 8 characters.",
+      message: "Password must be at least 8 characters.",
+    },
+    {
+      name: "Ada Lovelace",
+      password: "a".repeat(1025),
+      field: "password",
+      message: "Password must be at most 1024 characters.",
     },
   ])(
     "rejects invalid registration input with a $field error",
     ({ field, message, ...values }) => {
       const baseValues = {
-        name: "",
+        name: "Ada Lovelace",
         email: "ada@example.com",
         password: "password123",
       };

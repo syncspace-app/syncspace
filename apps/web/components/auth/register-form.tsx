@@ -1,8 +1,25 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { useSignUp } from "@/features/auth/auth-queries";
+import { ApiError } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
+import { AuthAlert } from "./auth-alert";
+import { PasswordInput } from "./password-input";
+import {
+  EMAIL_MAX_LENGTH,
+  NAME_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  registerSchema,
+  type RegisterValues,
+} from "./schemas";
+import { SlowRequestNotice } from "./slow-request-notice";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -12,25 +29,117 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { registerSchema, type RegisterValues } from "./schemas";
+
+type FormError = "connection" | "generic" | null;
 
 export function RegisterForm() {
+  const router = useRouter();
+  const signUp = useSignUp();
+  const [formError, setFormError] = useState<FormError>(null);
+  const [retryAfterUntil, setRetryAfterUntil] = useState<number | null>(null);
+
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<RegisterValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
 
-  function onSubmit() {
-    // TODO(auth): call Better Auth's email/password sign-up once the API exists.
+  useEffect(() => {
+    if (retryAfterUntil === null) {
+      return;
+    }
+
+    const timer = window.setTimeout(
+      () => {
+        setRetryAfterUntil(null);
+      },
+      Math.max(0, retryAfterUntil - Date.now()),
+    );
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [retryAfterUntil]);
+
+  const isRateLimited = retryAfterUntil !== null;
+  const isBusy = signUp.isPending;
+
+  function onSubmit(values: RegisterValues) {
+    if (isBusy || isRateLimited) {
+      return;
+    }
+
+    setFormError(null);
+
+    signUp.mutate(values, {
+      onSuccess: () => {
+        router.replace("/dashboard");
+      },
+      onError: (error) => {
+        if (error instanceof ApiError) {
+          if (error.code === "EMAIL_TAKEN") {
+            setError(
+              "email",
+              {
+                type: "server",
+                message: "An account with this email already exists",
+              },
+              { shouldFocus: true },
+            );
+            return;
+          }
+
+          if (error.code === "RATE_LIMITED") {
+            toast.error(
+              "Too many requests. Please wait a moment and try again.",
+            );
+
+            if (
+              error.retryAfterSeconds !== undefined &&
+              error.retryAfterSeconds <= 60
+            ) {
+              setRetryAfterUntil(Date.now() + error.retryAfterSeconds * 1_000);
+            }
+
+            return;
+          }
+
+          if (error.kind === "network") {
+            setFormError("connection");
+            return;
+          }
+        }
+
+        setFormError("generic");
+      },
+    });
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)}>
+    <form
+      noValidate
+      onSubmit={handleSubmit(onSubmit)}
+      aria-busy={isBusy || undefined}
+    >
+      {formError !== null ? (
+        <div className="mb-5">
+          {formError === "connection" ? (
+            <AuthAlert tone="error">
+              We could not reach SyncSpace. Check your connection and try again.
+            </AuthAlert>
+          ) : null}
+          {formError === "generic" ? (
+            <AuthAlert tone="error">Something went wrong. Try again.</AuthAlert>
+          ) : null}
+        </div>
+      ) : null}
+
+      {isBusy ? <SlowRequestNotice className="mb-5" /> : null}
+
       <FieldGroup>
         <Field>
           <FieldLabel htmlFor="name">Name</FieldLabel>
@@ -39,8 +148,11 @@ export function RegisterForm() {
             type="text"
             autoComplete="name"
             placeholder="Your name"
+            maxLength={NAME_MAX_LENGTH}
+            disabled={isBusy}
             aria-invalid={errors.name ? true : undefined}
             aria-describedby={errors.name ? "name-error" : undefined}
+            className="h-11 lg:h-9"
             {...register("name")}
           />
           <FieldError
@@ -57,8 +169,11 @@ export function RegisterForm() {
             type="email"
             autoComplete="email"
             placeholder="you@example.com"
+            maxLength={EMAIL_MAX_LENGTH}
+            disabled={isBusy}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "email-error" : undefined}
+            className="h-11 lg:h-9"
             {...register("email")}
           />
           <FieldError
@@ -70,11 +185,12 @@ export function RegisterForm() {
 
         <Field>
           <FieldLabel htmlFor="password">Password</FieldLabel>
-          <Input
+          <PasswordInput
             id="password"
-            type="password"
             autoComplete="new-password"
             placeholder="••••••••"
+            maxLength={PASSWORD_MAX_LENGTH}
+            disabled={isBusy}
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={
               errors.password ? "password-error" : "password-hint"
@@ -95,8 +211,22 @@ export function RegisterForm() {
         </Field>
       </FieldGroup>
 
-      <Button type="submit" className="mt-6 h-11 w-full">
-        Create account
+      <Button
+        type="submit"
+        className="mt-6 h-11 w-full"
+        disabled={isBusy || isRateLimited}
+      >
+        {isBusy ? (
+          <>
+            <LoaderCircle
+              className="animate-spin motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            Creating account…
+          </>
+        ) : (
+          "Create account"
+        )}
       </Button>
 
       <p className="mt-6 text-center text-sm text-muted-foreground">
