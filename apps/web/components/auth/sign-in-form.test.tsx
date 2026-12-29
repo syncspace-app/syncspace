@@ -97,9 +97,7 @@ describe("SignInForm", () => {
     await user.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith(
-        "/documents/1?tab=comments",
-      );
+      expect(mocks.replace).toHaveBeenCalledWith("/documents/1?tab=comments");
     });
     expect(queryClient.getQueryData(["auth", "session"])).toEqual(USER);
     expect(fetchMock).toHaveBeenCalledWith(
@@ -172,9 +170,7 @@ describe("SignInForm", () => {
   it("shows a single non-specific error for wrong credentials", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse({ code: "INVALID_CREDENTIALS" }, 401),
-      ),
+      vi.fn(async () => jsonResponse({ code: "INVALID_CREDENTIALS" }, 401)),
     );
     const user = userEvent.setup();
     renderWithQueryClient(<SignInForm />);
@@ -249,9 +245,7 @@ describe("SlowRequestNotice", () => {
     renderWithQueryClient(<SlowRequestNotice />);
 
     expect(
-      screen.queryByText(
-        "Waking up the server. This can take up to a minute.",
-      ),
+      screen.queryByText("Waking up the server. This can take up to a minute."),
     ).not.toBeInTheDocument();
 
     act(() => {

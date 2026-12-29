@@ -15,22 +15,13 @@ const email = z
 
 const signUpPassword = z
   .string()
-  .min(
-    PASSWORD_MIN_LENGTH,
-    "Password must be at least 8 characters.",
-  )
-  .max(
-    PASSWORD_MAX_LENGTH,
-    "Password must be at most 1024 characters.",
-  );
+  .min(PASSWORD_MIN_LENGTH, "Password must be at least 8 characters.")
+  .max(PASSWORD_MAX_LENGTH, "Password must be at most 1024 characters.");
 
 const signInPassword = z
   .string()
   .min(1, "Enter your password.")
-  .max(
-    PASSWORD_MAX_LENGTH,
-    "Password must be at most 1024 characters.",
-  );
+  .max(PASSWORD_MAX_LENGTH, "Password must be at most 1024 characters.");
 
 export const signInSchema = z.object({
   email,

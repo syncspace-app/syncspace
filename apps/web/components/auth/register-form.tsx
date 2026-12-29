@@ -102,9 +102,7 @@ export function RegisterForm() {
               error.retryAfterSeconds !== undefined &&
               error.retryAfterSeconds <= 60
             ) {
-              setRetryAfterUntil(
-                Date.now() + error.retryAfterSeconds * 1_000,
-              );
+              setRetryAfterUntil(Date.now() + error.retryAfterSeconds * 1_000);
             }
 
             return;

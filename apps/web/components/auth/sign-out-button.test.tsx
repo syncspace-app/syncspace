@@ -37,9 +37,7 @@ afterEach(() => {
 
 describe("SignOutButton", () => {
   it("signs out, clears cached data and notifies other tabs", async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({ success: true }),
-    );
+    const fetchMock = vi.fn(async () => jsonResponse({ success: true }));
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
     const { queryClient } = renderWithQueryClient(<SignOutButton />);

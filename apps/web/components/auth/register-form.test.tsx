@@ -61,9 +61,7 @@ describe("RegisterForm", () => {
   it("shows the duplicate-email error under the email field", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse({ code: "EMAIL_TAKEN" }, 422),
-      ),
+      vi.fn(async () => jsonResponse({ code: "EMAIL_TAKEN" }, 422)),
     );
     const user = userEvent.setup();
     renderWithQueryClient(<RegisterForm />);
@@ -113,9 +111,7 @@ describe("RegisterForm", () => {
   it("keeps the form usable after a generic server error", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(async () =>
-        jsonResponse({ code: "SOMETHING_ELSE" }, 500),
-      ),
+      vi.fn(async () => jsonResponse({ code: "SOMETHING_ELSE" }, 500)),
     );
     const user = userEvent.setup();
     renderWithQueryClient(<RegisterForm />);

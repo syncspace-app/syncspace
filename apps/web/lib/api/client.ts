@@ -93,9 +93,7 @@ export async function apiFetch<T>(
       status: response.status,
       code: envelope.success ? envelope.data.code : undefined,
       message: message ?? `Request failed with status ${response.status}.`,
-      retryAfterSeconds: parseRetryAfter(
-        response.headers.get("Retry-After"),
-      ),
+      retryAfterSeconds: parseRetryAfter(response.headers.get("Retry-After")),
     });
   }
 

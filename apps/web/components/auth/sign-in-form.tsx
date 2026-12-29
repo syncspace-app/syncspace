@@ -97,9 +97,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
               error.retryAfterSeconds !== undefined &&
               error.retryAfterSeconds <= 60
             ) {
-              setRetryAfterUntil(
-                Date.now() + error.retryAfterSeconds * 1_000,
-              );
+              setRetryAfterUntil(Date.now() + error.retryAfterSeconds * 1_000);
             }
 
             return;
@@ -125,9 +123,7 @@ export function SignInForm({ redirectTo }: SignInFormProps) {
       {formError !== null ? (
         <div className="mb-5">
           {formError === "invalid-credentials" ? (
-            <AuthAlert tone="error">
-              Email or password is incorrect.
-            </AuthAlert>
+            <AuthAlert tone="error">Email or password is incorrect.</AuthAlert>
           ) : null}
           {formError === "connection" ? (
             <AuthAlert tone="error">
